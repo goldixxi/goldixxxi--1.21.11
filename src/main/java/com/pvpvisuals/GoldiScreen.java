@@ -3,7 +3,10 @@ package com.pvpvisuals;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.Click;
 import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.input.CharInput;
+import net.minecraft.client.input.KeyInput;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.MathHelper;
 import org.lwjgl.glfw.GLFW;
@@ -473,7 +476,9 @@ public class GoldiScreen extends Screen {
     }
 
     @Override
-    public boolean mouseClicked(double mxG, double myG, int button) {
+    public boolean mouseClicked(Click click, boolean doubled) {
+        double mxG = click.x(), myG = click.y();
+        int button = click.button();
         MinecraftClient mc = MinecraftClient.getInstance();
         RenderUtil.refresh(mc);
         layout();
@@ -644,7 +649,7 @@ public class GoldiScreen extends Screen {
                 }
                 return true;
             }
-            return super.mouseClicked(mxG, myG, button);
+            return super.mouseClicked(click, doubled);
         }
 
         // Tabs
@@ -714,7 +719,9 @@ public class GoldiScreen extends Screen {
     }
 
     @Override
-    public boolean mouseDragged(double mxG, double myG, int button, double dxG, double dyG) {
+    public boolean mouseDragged(Click click, double dxG, double dyG) {
+        double mxG = click.x(), myG = click.y();
+        int button = click.button();
         double mx = mxG * RenderUtil.guiScale, my = myG * RenderUtil.guiScale;
         if (pickerDrag != 0 && colorPopup != null) {
             updatePicker(mx, my);
@@ -738,16 +745,16 @@ public class GoldiScreen extends Screen {
             dragging.moveTo(dragging.x + (float) dxG * s, dragging.y + (float) dyG * s);
             return true;
         }
-        return super.mouseDragged(mxG, myG, button, dxG, dyG);
+        return super.mouseDragged(click, dxG, dyG);
     }
 
     @Override
-    public boolean mouseReleased(double mx, double my, int button) {
+    public boolean mouseReleased(Click click) {
         if (pickerDrag != 0) { pickerDrag = 0; Config.save(); return true; }
         if (activeSlider >= 0) { activeSlider = -1; Config.save(); return true; }
         if (menuDrag) { menuDrag = false; return true; }
         if (dragging != null) { dragging = null; Hud.savePositions(); return true; }
-        return super.mouseReleased(mx, my, button);
+        return super.mouseReleased(click);
     }
 
     @Override
@@ -766,7 +773,8 @@ public class GoldiScreen extends Screen {
     }
 
     @Override
-    public boolean charTyped(char chr, int modifiers) {
+    public boolean charTyped(CharInput input) {
+        char chr = (char) input.codepoint();
         if (settingsPopup == Config.GPS && gpsField >= 0) {
             if ((chr >= '0' && chr <= '9') || chr == '-') {
                 String cur = gpsField == 0 ? gpsXStr : gpsZStr;
@@ -778,11 +786,12 @@ public class GoldiScreen extends Screen {
                 return true;
             }
         }
-        return super.charTyped(chr, modifiers);
+        return super.charTyped(input);
     }
 
     @Override
-    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+    public boolean keyPressed(KeyInput input) {
+        int keyCode = input.key();
         if (settingsPopup == Config.GPS && gpsField >= 0) {
             if (keyCode == GLFW.GLFW_KEY_BACKSPACE) {
                 if (gpsField == 0 && !gpsXStr.isEmpty()) gpsXStr = gpsXStr.substring(0, gpsXStr.length() - 1);
@@ -826,6 +835,6 @@ public class GoldiScreen extends Screen {
             close();
             return true;
         }
-        return super.keyPressed(keyCode, scanCode, modifiers);
+        return super.keyPressed(input);
     }
 }

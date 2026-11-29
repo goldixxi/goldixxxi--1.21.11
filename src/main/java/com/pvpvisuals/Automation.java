@@ -88,7 +88,7 @@ public final class Automation {
             }
             boolean down = m.bind >= 1000
                     ? GLFW.glfwGetMouseButton(h, m.bind - 1000) == GLFW.GLFW_PRESS
-                    : InputUtil.isKeyPressed(h, m.bind);
+                    : InputUtil.isKeyPressed(mc.getWindow(), m.bind);
             if (down && !m.bindDown && mc.currentScreen == null) {
                 if (m.action) {
                     if (m.enabled) runAction(m, mc, p);
@@ -118,11 +118,11 @@ public final class Automation {
         var inv = p.getInventory();
         for (int i = 0; i < 9; i++) {
             if (inv.getStack(i).isOf(Items.ENDER_PEARL)) {
-                int prev = inv.selectedSlot;
-                inv.selectedSlot = i;
+                int prev = inv.getSelectedSlot();
+                inv.setSelectedSlot(i);
                 mc.interactionManager.interactItem(p, Hand.MAIN_HAND);
                 p.swingHand(Hand.MAIN_HAND);
-                inv.selectedSlot = prev;
+                inv.setSelectedSlot(prev);
                 return;
             }
         }
@@ -161,7 +161,7 @@ public final class Automation {
             return;
         }
         long h = mc.getWindow().getHandle();
-        boolean shift = InputUtil.isKeyPressed(h, GLFW.GLFW_KEY_LEFT_SHIFT) || InputUtil.isKeyPressed(h, GLFW.GLFW_KEY_RIGHT_SHIFT);
+        boolean shift = InputUtil.isKeyPressed(mc.getWindow(), GLFW.GLFW_KEY_LEFT_SHIFT) || InputUtil.isKeyPressed(mc.getWindow(), GLFW.GLFW_KEY_RIGHT_SHIFT);
         boolean down = GLFW.glfwGetMouseButton(h, GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
         if (shift && down) {
             Slot slot = ((HandledScreenAccessor) (Object) hs).getFocusedSlot();

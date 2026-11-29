@@ -27,7 +27,7 @@ public class PvpVisualsClient implements ClientModInitializer {
         Hud.loadPositions();
 
         openKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
-                "key.goldi.menu", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, "category.goldi"));
+                "key.goldi.menu", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, KeyBinding.Category.MISC));
 
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             while (openKey.wasPressed()) {
@@ -68,7 +68,7 @@ public class PvpVisualsClient implements ClientModInitializer {
         });
 
         AttackEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
-            if (world.isClient && entity instanceof LivingEntity le) {
+            if (world.isClient() && entity instanceof LivingEntity le) {
                 WorldVisuals.onHit(world, entity);
                 Hud.setTarget(le);
             }

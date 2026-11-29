@@ -6,7 +6,9 @@ import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.item.ItemStack;
+import net.minecraft.text.StyleSpriteSource;
 import net.minecraft.text.Text;
+import org.joml.Matrix3x2fStack;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.Identifier;
 
@@ -32,19 +34,19 @@ public final class RenderUtil {
     /** Switch the draw context to native pixel coordinates. Call end() afterwards. */
     public static void begin(DrawContext ctx, MinecraftClient mc) {
         refresh(mc);
-        ctx.getMatrices().push();
-        ctx.getMatrices().scale(1f / guiScale, 1f / guiScale, 1f);
+        ctx.getMatrices().pushMatrix();
+        ctx.getMatrices().scale(1f / guiScale, 1f / guiScale);
     }
 
     public static void end(DrawContext ctx) {
-        ctx.getMatrices().pop();
+        ctx.getMatrices().popMatrix();
     }
 
     // ---------- text ----------
     public static Text styled(String s, boolean bold) {
         if (!smooth) return bold ? Text.literal(s).formatted(Formatting.BOLD) : Text.literal(s);
         Identifier f = bold ? BOLD : FONT;
-        return Text.literal(s).styled(st -> st.withFont(f));
+        return Text.literal(s).styled(st -> st.withFont(new StyleSpriteSource.Font(f)));
     }
 
     public static float tw(TextRenderer tr, String s, boolean bold) {
@@ -56,12 +58,12 @@ public final class RenderUtil {
     }
 
     public static void text(DrawContext ctx, TextRenderer tr, String s, float x, float y, int color, boolean bold) {
-        MatrixStack ms = ctx.getMatrices();
-        ms.push();
-        ms.translate(x, y + (smooth ? FONT_Y * k : 0f), 0f);
-        ms.scale(k, k, 1f);
+        Matrix3x2fStack ms = ctx.getMatrices();
+        ms.pushMatrix();
+        ms.translate(x, y + (smooth ? FONT_Y * k : 0f));
+        ms.scale(k, k);
         ctx.drawText(tr, styled(s, bold), 0, 0, color, false);
-        ms.pop();
+        ms.popMatrix();
     }
 
     // ---------- shapes ----------
@@ -93,13 +95,13 @@ public final class RenderUtil {
     }
 
     public static void item(DrawContext ctx, ItemStack s, float x, float y, float size) {
-        MatrixStack ms = ctx.getMatrices();
-        ms.push();
-        ms.translate(x, y, 0f);
+        Matrix3x2fStack ms = ctx.getMatrices();
+        ms.pushMatrix();
+        ms.translate(x, y);
         float sc = size / 16f;
-        ms.scale(sc, sc, 1f);
+        ms.scale(sc, sc);
         ctx.drawItem(s, 0, 0);
-        ms.pop();
+        ms.popMatrix();
     }
 
     public static int lerpColor(int a, int b, float t) {

@@ -201,7 +201,7 @@ public final class Hud {
         PREV.clear();
         PREV.putAll(cur);
 
-        double sp = Math.hypot(mc.player.getX() - mc.player.prevX, mc.player.getZ() - mc.player.prevZ) * 20.0;
+        double sp = Math.hypot(mc.player.getX() - mc.player.lastX, mc.player.getZ() - mc.player.lastZ) * 20.0;
         bps += (float) (sp - bps) * 0.2f;
     }
 
@@ -366,7 +366,7 @@ public final class Hud {
 
         float tx = x + pad;
         if (pl != null) {
-            PlayerSkinDrawer.draw(ctx, pl.getSkinTextures(), Math.round(x + pad), Math.round(y + pad), Math.round(head));
+            PlayerSkinDrawer.draw(ctx, pl.getSkin(), Math.round(x + pad), Math.round(y + pad), Math.round(head));
             tx += head + 8 * k;
         }
         RenderUtil.text(ctx, tr, name, tx, y + pad + 1 * k, txt, true);
@@ -574,9 +574,9 @@ public final class Hud {
         float acx = e.x + pad + arrowBox / 2f;
         float acy = e.y + h / 2f;
         var ms = ctx.getMatrices();
-        ms.push();
-        ms.translate(acx, acy, 0f);
-        ms.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(relAngle));
+        ms.pushMatrix();
+        ms.translate(acx, acy);
+        ms.rotate((float) Math.toRadians(relAngle));
         // Draw crisp pointer triangle using thin horizontal slices
         int s = Math.max(3, Math.round(5.5f * k));
         for (int row = -s; row <= s; row++) {
@@ -584,7 +584,7 @@ public final class Hud {
             int halfW = Math.max(1, Math.round(t * s * 0.75f));
             ctx.fill(-halfW, row, halfW, row + 1, accent);
         }
-        ms.pop();
+        ms.popMatrix();
 
         RenderUtil.text(ctx, tr, info, e.x + pad + arrowBox + 6 * k, e.y + (h - RenderUtil.th()) / 2f, txt, true);
     }
