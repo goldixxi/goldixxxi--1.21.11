@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.pvpvisuals.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [],
+  "client": [
+    "HandledScreenAccessor",
+    "NoFluidMixin",
+    "HeldItemRendererMixin",
+    "WaterVisibilityMixin",
+    "AspectRatioMixin"
+  ],
+  "injectors": { "defaultRequire": 0 }
+}

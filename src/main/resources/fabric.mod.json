@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "goldi",
+  "version": "${version}",
+  "name": "goldi",
+  "description": "goldi client: menu, HUD, hit effects and utilities.",
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["com.pvpvisuals.PvpVisualsClient"]
+  },
+  "mixins": ["goldi.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.18.0",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
