@@ -842,18 +842,6 @@ public class GoldiScreen extends Screen {
                 return true;
             }
         }
-        if (settingsPopup == Config.MACRO && macroFocused && binding == null) {
-            if (keyCode == GLFW.GLFW_KEY_BACKSPACE) {
-                if (!macroStr.isEmpty()) macroStr = macroStr.substring(0, macroStr.length() - 1);
-                return true;
-            }
-            if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) {
-                Config.macroMessage = macroStr;
-                macroFocused = false;
-                Config.save();
-                return true;
-            }
-        }
         if (settingsPopup == Config.GPS && gpsField >= 0) {
             if ((chr >= '0' && chr <= '9') || chr == '-') {
                 String cur = gpsField == 0 ? gpsXStr : gpsZStr;
@@ -871,6 +859,18 @@ public class GoldiScreen extends Screen {
     @Override
     public boolean keyPressed(KeyInput input) {
         int keyCode = input.key();
+        if (settingsPopup == Config.MACRO && macroFocused && binding == null) {
+            if (keyCode == GLFW.GLFW_KEY_BACKSPACE) {
+                if (!macroStr.isEmpty()) macroStr = macroStr.substring(0, macroStr.length() - 1);
+                return true;
+            }
+            if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) {
+                Config.macroMessage = macroStr;
+                macroFocused = false;
+                Config.save();
+                return true;
+            }
+        }
         if (settingsPopup == Config.GPS && gpsField >= 0) {
             if (keyCode == GLFW.GLFW_KEY_BACKSPACE) {
                 if (gpsField == 0 && !gpsXStr.isEmpty()) gpsXStr = gpsXStr.substring(0, gpsXStr.length() - 1);
