@@ -102,6 +102,7 @@ public final class Config {
     public static float aspectRatio = 1.33f; // 0.50 .. 3.00
     public static boolean gpsActive = false;
     public static int gpsX = 0, gpsZ = 0;
+    public static String macroMessage = "/spawn";
 
     // ---- Visuals ----
     public static final Module HIT_EFFECT = toggle("Hit Effect", Category.VISUALS, true);
@@ -153,6 +154,7 @@ public final class Config {
 
     // ---- Utilities ----
     public static final Module CLICK_PEARL = action("Click Pearl", Category.UTILITIES);
+    public static final Module MACRO = action("Macro", Category.UTILITIES);
     public static final Module ITEM_SCROLLER = toggle("Item Scroller", Category.UTILITIES, false);
     public static final Module ITEM_SWAP = action("Item Swap", Category.UTILITIES);
     public static final Module SWAP_ITEM = option("Swap Item 1", Category.UTILITIES,
@@ -311,6 +313,7 @@ public final class Config {
         gpsActive = Boolean.parseBoolean(p.getProperty("gps.active", "false"));
         try { gpsX = Integer.parseInt(p.getProperty("gps.x", "0")); } catch (NumberFormatException ignored) {}
         try { gpsZ = Integer.parseInt(p.getProperty("gps.z", "0")); } catch (NumberFormatException ignored) {}
+        macroMessage = p.getProperty("macro.message", "/spawn");
 
         for (Module m : ALL) {
             if (m.placeholder) continue;
@@ -362,6 +365,7 @@ public final class Config {
         p.setProperty("gps.active", Boolean.toString(gpsActive));
         p.setProperty("gps.x", Integer.toString(gpsX));
         p.setProperty("gps.z", Integer.toString(gpsZ));
+        p.setProperty("macro.message", macroMessage != null ? macroMessage : "");
         for (Module m : ALL) {
             if (m.placeholder) continue;
             if (m.bind >= 0) p.setProperty("b." + m.name, Integer.toString(m.bind));

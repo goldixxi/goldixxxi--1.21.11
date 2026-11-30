@@ -1,6 +1,6 @@
-# goldi (Fabric, Minecraft 1.21.11)
+# goldy (Fabric, Minecraft 1.21.11)
 
-Right Shift - open the goldi menu. Middle-click a module in the menu to bind a key to it
+Right Shift - open the goldy menu. Middle-click a module in the menu to bind a key to it
 (Backspace clears the bind). Drag HUD elements with the left mouse button while the menu is open;
 right-click an element to reset its position.
 

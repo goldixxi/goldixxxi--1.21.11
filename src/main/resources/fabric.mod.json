@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "id": "goldi",
   "version": "${version}",
-  "name": "goldi",
-  "description": "goldi client: menu, HUD, hit effects and utilities.",
+  "name": "goldy",
+  "description": "goldy client: menu, HUD, hit effects and utilities.",
   "license": "MIT",
   "environment": "client",
   "entrypoints": {

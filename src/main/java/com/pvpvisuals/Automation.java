@@ -94,7 +94,7 @@ public final class Automation {
                     if (m.enabled) runAction(m, mc, p);
                 } else {
                     m.enabled = !m.enabled;
-                    p.sendMessage(Text.literal("[goldi] " + m.name + ": " + (m.enabled ? "ON" : "OFF")), true);
+                    p.sendMessage(Text.literal("[goldy] " + m.name + ": " + (m.enabled ? "ON" : "OFF")), true);
                 }
             }
             m.bindDown = down;
@@ -105,6 +105,19 @@ public final class Automation {
         if (m == Config.ELYTRA_SWAP) elytraSwap(mc, p);
         else if (m == Config.ITEM_SWAP) itemSwap(mc, p);
         else if (m == Config.CLICK_PEARL) clickPearl(mc, p);
+        else if (m == Config.MACRO) runMacro(p);
+    }
+
+    private static void runMacro(ClientPlayerEntity p) {
+        if (p.networkHandler == null || Config.macroMessage == null) return;
+        String msg = Config.macroMessage.trim();
+        if (msg.isEmpty()) return;
+        if (msg.startsWith("/")) {
+            String cmd = msg.substring(1).trim();
+            if (!cmd.isEmpty()) p.networkHandler.sendChatCommand(cmd);
+        } else {
+            p.networkHandler.sendChatMessage(msg);
+        }
     }
 
     // ---------- Click Pearl ----------
@@ -126,7 +139,7 @@ public final class Automation {
                 return;
             }
         }
-        p.sendMessage(Text.literal("[goldi] Ender Pearl not found in hotbar"), true);
+        p.sendMessage(Text.literal("[goldy] Ender Pearl not found in hotbar"), true);
     }
 
     private static void tapeMouse(MinecraftClient mc, ClientPlayerEntity p) {
@@ -219,7 +232,7 @@ public final class Automation {
                 return;
             }
         }
-        p.sendMessage(Text.literal("[goldi] " + wantedName + " not found"), true);
+        p.sendMessage(Text.literal("[goldy] " + wantedName + " not found"), true);
     }
 
     private static boolean isChestplate(ItemStack s) {
@@ -241,7 +254,7 @@ public final class Automation {
             }
         }
         if (target < 0) {
-            p.sendMessage(Text.literal("[goldi] " + (wearingElytra ? "Chestplate" : "Elytra") + " not found"), true);
+            p.sendMessage(Text.literal("[goldy] " + (wearingElytra ? "Chestplate" : "Elytra") + " not found"), true);
             return;
         }
         int slot = target < 9 ? 36 + target : target;

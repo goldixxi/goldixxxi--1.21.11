@@ -11,6 +11,7 @@ import net.minecraft.client.network.PlayerListEntry;
 import net.minecraft.client.render.RenderTickCounter;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.effect.StatusEffectCategory;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.item.Item;
@@ -286,51 +287,90 @@ public final class Hud {
         RenderUtil.end(ctx);
     }
 
+    // Tiny crisp vector icons for Watermark & Potions
+    private static void iconUser(DrawContext ctx, float x, float y, float s, int col) {
+        float hr = s * 0.24f;
+        RenderUtil.rrect(ctx, x + s * 0.5f - hr, y + s * 0.12f, hr * 2f, hr * 2f, hr, col);
+        RenderUtil.rrect(ctx, x + s * 0.14f, y + s * 0.56f, s * 0.72f, s * 0.34f, s * 0.17f, col);
+    }
+
+    private static void iconPing(DrawContext ctx, float x, float y, float s, int col) {
+        float bw = Math.max(1.5f, s * 0.18f);
+        float gap = s * 0.11f;
+        float bx = x + s * 0.12f;
+        RenderUtil.rrect(ctx, bx, y + s * 0.58f, bw, s * 0.32f, bw * 0.4f, col);
+        RenderUtil.rrect(ctx, bx + bw + gap, y + s * 0.38f, bw, s * 0.52f, bw * 0.4f, col);
+        RenderUtil.rrect(ctx, bx + (bw + gap) * 2f, y + s * 0.16f, bw, s * 0.74f, bw * 0.4f, col);
+    }
+
+    private static void iconGamepad(DrawContext ctx, float x, float y, float s, int col) {
+        RenderUtil.rrect(ctx, x + s * 0.08f, y + s * 0.26f, s * 0.84f, s * 0.48f, s * 0.22f, col);
+        int cut = 0xFF101016;
+        float d = Math.max(1f, s * 0.14f);
+        RenderUtil.rrect(ctx, x + s * 0.25f, y + s * 0.43f, d, d, d * 0.4f, cut);
+        RenderUtil.rrect(ctx, x + s * 0.62f, y + s * 0.43f, d, d, d * 0.4f, cut);
+    }
+
+    private static void iconPotion(DrawContext ctx, float x, float y, float s, int col) {
+        RenderUtil.rrect(ctx, x + s * 0.35f, y + s * 0.10f, s * 0.30f, s * 0.20f, s * 0.06f, col);
+        RenderUtil.rrect(ctx, x + s * 0.20f, y + s * 0.28f, s * 0.60f, s * 0.62f, s * 0.26f, col);
+    }
+
+    // Watermark matching screenshot: [G] goldy  [user] nick  [ping] 71MS  [gamepad] 303FPS
     private static void watermark(Elem e, DrawContext ctx, MinecraftClient mc, TextRenderer tr) {
         float k = RenderUtil.k;
-        String brand = Config.STREAMER.enabled ? "goldi" : "goldi.client";
-        String ping = ping(mc) + " ms";
-        String fps = mc.getCurrentFps() + " FPS";
-        String sep = " / ";
+        String brand = "goldy";
+        String user = Config.STREAMER.enabled ? "Player" : (mc.player != null ? mc.player.getName().getString() : "Player");
+        String pingStr = ping(mc) + "MS";
+        String fpsStr = mc.getCurrentFps() + "FPS";
 
-        float pad = 9 * k, badge = 15 * k, h = 24 * k;
-        float sepW = RenderUtil.tw(tr, sep, false);
+        float pad = 9 * k, h = 23 * k, ic = 10 * k, icGap = 4.5f * k, secGap = 9 * k;
+        float logoW = RenderUtil.tw(tr, "G", true) + 2 * k;
         float bW = RenderUtil.tw(tr, brand, true);
-        float pW = RenderUtil.tw(tr, ping, false);
-        float fW = RenderUtil.tw(tr, fps, false);
-        float w = pad + badge + 6 * k + bW + sepW + pW + sepW + fW + pad;
+        float uW = RenderUtil.tw(tr, user, false);
+        float pW = RenderUtil.tw(tr, pingStr, false);
+        float fW = RenderUtil.tw(tr, fpsStr, false);
+
+        float w = pad + logoW + 4 * k + bW + secGap + ic + icGap + uW + secGap + ic + icGap + pW + secGap + ic + icGap + fW + pad;
         e.place(w, h);
 
         float x = e.x, y = e.y, cy = y + h / 2f;
-        int accent = Config.hudColor();
+        int iconCol = Config.HUD_COLOR.useCustom ? Config.hudColor() : 0xFFAAB4FF;
         int txt = Config.textColor();
         float ty = cy - RenderUtil.th() / 2f;
 
-        panelBg(ctx, e.module, x, y, w, h, 10 * k);
+        panelBg(ctx, e.module, x, y, w, h, 8 * k);
         float cx = x + pad;
-        RenderUtil.rrect(ctx, cx, cy - badge / 2f, badge, badge, badge / 2f, accent);
-        float gw = RenderUtil.tw(tr, "G", true);
-        RenderUtil.text(ctx, tr, "G", cx + (badge - gw) / 2f, ty, 0xFF141414, true);
-        cx += badge + 6 * k;
 
+        RenderUtil.text(ctx, tr, "G", cx, ty, iconCol, true);
+        cx += logoW + 4 * k;
         RenderUtil.text(ctx, tr, brand, cx, ty, txt, true);
-        cx += bW;
-        RenderUtil.text(ctx, tr, sep, cx, ty, 0x80FFFFFF, false);
-        cx += sepW;
-        RenderUtil.text(ctx, tr, ping, cx, ty, txt, false);
-        cx += pW;
-        RenderUtil.text(ctx, tr, sep, cx, ty, 0x80FFFFFF, false);
-        cx += sepW;
-        RenderUtil.text(ctx, tr, fps, cx, ty, accent, false);
+        cx += bW + secGap;
+
+        iconUser(ctx, cx, cy - ic / 2f, ic, iconCol);
+        cx += ic + icGap;
+        RenderUtil.text(ctx, tr, user, cx, ty, txt, false);
+        cx += uW + secGap;
+
+        iconPing(ctx, cx, cy - ic / 2f, ic, iconCol);
+        cx += ic + icGap;
+        RenderUtil.text(ctx, tr, pingStr, cx, ty, txt, false);
+        cx += pW + secGap;
+
+        iconGamepad(ctx, cx, cy - ic / 2f, ic, iconCol);
+        cx += ic + icGap;
+        RenderUtil.text(ctx, tr, fpsStr, cx, ty, txt, false);
     }
 
-    // Compact Target HUD matching the screenshot (_appba_6 / HP: 20 + clean bottom bar)
+    // Target HUD matching screenshot: Head | Name + Armor Row | Big HP + Held Item
     private static void targetHud(Elem e, DrawContext ctx, MinecraftClient mc, TextRenderer tr) {
         boolean editing = mc.currentScreen instanceof GoldiScreen || mc.currentScreen instanceof ChatScreen;
+        LivingEntity ent = null;
         String name;
         float hp, max;
         AbstractClientPlayerEntity pl = null;
         if (target != null) {
+            ent = target;
             name = target.getName().getString();
             hp = target.getHealth() + target.getAbsorptionAmount();
             max = Math.max(1f, target.getMaxHealth());
@@ -340,8 +380,9 @@ public final class Hud {
                 lastTarget = target;
             }
         } else if (editing) {
-            name = mc.player.getName().getString();
-            hp = mc.player.getHealth();
+            ent = mc.player;
+            name = Config.STREAMER.enabled ? "Player" : mc.player.getName().getString();
+            hp = mc.player.getHealth() + mc.player.getAbsorptionAmount();
             max = Math.max(1f, mc.player.getMaxHealth());
             pl = mc.player;
             hpAnim = hp;
@@ -352,16 +393,22 @@ public final class Hud {
         hpAnim += (hp - hpAnim) * 0.15f;
         if (Math.abs(hp - hpAnim) < 0.05f) hpAnim = hp;
 
-        float k = RenderUtil.k, pad = 7 * k, head = 24 * k;
-        String hpStr = "HP: " + Math.round(hp);
-        float textW = Math.max(RenderUtil.tw(tr, name, true), RenderUtil.tw(tr, hpStr, false));
-        float w = Math.max(122 * k, pad + head + 8 * k + textW + pad + 6 * k);
-        float h = pad + head + 6 * k + 3.5f * k + pad;
+        float k = RenderUtil.k, pad = 7 * k, head = 28 * k;
+        String hpStr = Integer.toString(Math.max(0, Math.round(hp)));
+        float armorRowW = 4 * 14 * k + 3 * 3 * k;
+        float nameW = RenderUtil.tw(tr, name, true);
+        float midW = Math.max(nameW, armorRowW);
+        float rightW = Math.max(20 * k, RenderUtil.tw(tr, hpStr, true) + 4 * k);
+        float w = Math.max(138 * k, pad + head + 8 * k + midW + 10 * k + rightW + pad);
+        float h = pad + head + 6 * k + 3 * k + pad;
         e.place(w, h);
 
         float x = e.x, y = e.y;
         int txt = Config.textColor();
-        int barCol = Config.HUD_COLOR.useCustom ? Config.hudColor() : 0xFFFFFFFF;
+        float frac = Math.max(0f, Math.min(1f, hpAnim / max));
+        int hpCol = frac > 0.6f ? 0xFF55E878 : (frac > 0.3f ? 0xFFFFB833 : 0xFFFF4D4D);
+        int barCol = Config.HUD_COLOR.useCustom ? Config.hudColor() : hpCol;
+
         panelBg(ctx, e.module, x, y, w, h, 8 * k);
 
         float tx = x + pad;
@@ -369,13 +416,33 @@ public final class Hud {
             PlayerSkinDrawer.draw(ctx, pl.getSkin(), Math.round(x + pad), Math.round(y + pad), Math.round(head));
             tx += head + 8 * k;
         }
-        RenderUtil.text(ctx, tr, name, tx, y + pad + 1 * k, txt, true);
-        RenderUtil.text(ctx, tr, hpStr, tx, y + pad + 13 * k, 0xFFD0D0D6, false);
 
-        // Full-width bottom HP bar
-        float bx = x + pad, by = y + h - pad - 3.5f * k, bw = w - pad * 2, bh = 3.5f * k;
-        RenderUtil.rrect(ctx, bx, by, bw, bh, bh / 2f, 0x35FFFFFF);
-        float frac = Math.max(0f, Math.min(1f, hpAnim / max));
+        RenderUtil.text(ctx, tr, name, tx, y + pad + 1 * k, txt, true);
+
+        EquipmentSlot[] slots = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
+        float ax = tx, ay = y + pad + 13 * k, itemSz = 12 * k;
+        for (int i = 0; i < slots.length; i++) {
+            ItemStack st = ent != null ? ent.getEquippedStack(slots[i]) : ItemStack.EMPTY;
+            if (!st.isEmpty()) {
+                RenderUtil.item(ctx, st, ax, ay, itemSz);
+                float durFrac = st.isDamageable() ? Math.max(0f, 1f - (st.getDamage() / (float) Math.max(1, st.getMaxDamage()))) : 1f;
+                int durCol = durFrac > 0.5f ? 0xFF55E878 : (durFrac > 0.25f ? 0xFFFFB833 : 0xFFFF4D4D);
+                RenderUtil.rrect(ctx, ax + 1 * k, ay + itemSz + 1.5f * k, itemSz - 2 * k, 1.5f * k, 0.7f * k, 0x40FFFFFF);
+                RenderUtil.rrect(ctx, ax + 1 * k, ay + itemSz + 1.5f * k, Math.max(1.5f * k, (itemSz - 2 * k) * durFrac), 1.5f * k, 0.7f * k, durCol);
+            } else {
+                RenderUtil.rrect(ctx, ax + 1 * k, ay + itemSz + 1.5f * k, itemSz - 2 * k, 1.5f * k, 0.7f * k, 0x25FFFFFF);
+            }
+            ax += 14 * k + 2.5f * k;
+        }
+
+        float rx = x + w - pad - RenderUtil.tw(tr, hpStr, true);
+        RenderUtil.text(ctx, tr, hpStr, rx, y + pad + 1 * k, hpCol, true);
+        if (ent != null && !ent.getMainHandStack().isEmpty()) {
+            RenderUtil.item(ctx, ent.getMainHandStack(), x + w - pad - 13 * k, ay, 12 * k);
+        }
+
+        float bx = x + pad, by = y + h - pad - 3 * k, bw = w - pad * 2, bh = 3 * k;
+        RenderUtil.rrect(ctx, bx, by, bw, bh, bh / 2f, 0x30FFFFFF);
         if (frac > 0.01f) {
             RenderUtil.rrect(ctx, bx, by, Math.max(bh, bw * frac), bh, bh / 2f, barCol);
         }
@@ -402,36 +469,54 @@ public final class Hud {
         boolean editing = mc.currentScreen instanceof GoldiScreen || mc.currentScreen instanceof ChatScreen;
         List<String> names = new ArrayList<>(), times = new ArrayList<>();
         List<Integer> cols = new ArrayList<>();
+        List<Boolean> harmful = new ArrayList<>(), lowTime = new ArrayList<>();
         Collection<StatusEffectInstance> list = mc.player.getStatusEffects();
         for (StatusEffectInstance s : list) {
             names.add(s.getEffectType().value().getName().getString() + roman(s.getAmplifier()));
-            times.add(s.getDuration() < 0 ? "inf" : fmtTime(s.getDuration()));
+            int dur = s.getDuration();
+            times.add(dur < 0 ? "∞" : fmtTime(dur));
             cols.add(0xFF000000 | s.getEffectType().value().getColor());
+            harmful.add(s.getEffectType().value().getCategory() == StatusEffectCategory.HARMFUL);
+            lowTime.add(dur >= 0 && dur < 200);
         }
         if (names.isEmpty()) {
             if (!editing) return;
-            names.add("Speed II"); times.add("1:30"); cols.add(0xFF7CAFC6);
-            names.add("Strength"); times.add("0:45"); cols.add(0xFF932423);
+            names.add("Night Vision"); times.add("0:15"); cols.add(0xFF5566FF); harmful.add(false); lowTime.add(false);
+            names.add("Slowness"); times.add("0:21"); cols.add(0xFF8B9BB4); harmful.add(true); lowTime.add(false);
+            names.add("Absorption"); times.add("1:43"); cols.add(0xFF33B5E5); harmful.add(false); lowTime.add(false);
         }
-        float k = RenderUtil.k, pad = 9 * k, row = 15 * k, dot = 8 * k;
+        float k = RenderUtil.k, pad = 9 * k, row = 16 * k, dot = 8 * k;
         float nameW = 0, timeW = 0;
         for (int i = 0; i < names.size(); i++) {
             nameW = Math.max(nameW, RenderUtil.tw(tr, names.get(i), false));
             timeW = Math.max(timeW, RenderUtil.tw(tr, times.get(i), false));
         }
-        float titleH = 16 * k;
-        float w = Math.max(120 * k, pad * 2 + dot + 6 * k + nameW + 18 * k + timeW);
+        float titleH = 18 * k, badgePad = 5 * k;
+        float w = Math.max(134 * k, pad * 2 + dot + 7 * k + nameW + 16 * k + timeW + badgePad * 2);
         float h = pad * 2 + titleH + names.size() * row - 2 * k;
         e.place(w, h);
         float x = e.x, y = e.y;
         int txt = Config.textColor();
-        panelBg(ctx, e.module, x, y, w, h, 10 * k);
-        RenderUtil.text(ctx, tr, "Potions", x + pad, y + pad - 1 * k, Config.hudColor(), true);
+        int iconCol = Config.HUD_COLOR.useCustom ? Config.hudColor() : 0xFFAAB4FF;
+        panelBg(ctx, e.module, x, y, w, h, 8 * k);
+
+        RenderUtil.text(ctx, tr, "Potions", x + pad, y + pad - 1 * k, txt, true);
+        iconPotion(ctx, x + w - pad - 10 * k, y + pad - 1 * k, 10 * k, iconCol);
+        RenderUtil.rrect(ctx, x + pad, y + pad + 13 * k, w - pad * 2, 1 * k, 0.5f * k, 0x1EFFFFFF);
+
         for (int i = 0; i < names.size(); i++) {
             float ry = y + pad + titleH + i * row;
-            RenderUtil.rrect(ctx, x + pad, ry + (row - dot) / 2f - 1 * k, dot, dot, dot / 2f, cols.get(i));
-            RenderUtil.text(ctx, tr, names.get(i), x + pad + dot + 6 * k, ry, txt, false);
-            RenderUtil.text(ctx, tr, times.get(i), x + w - pad - RenderUtil.tw(tr, times.get(i), false), ry, 0xFFD0D0D6, false);
+            RenderUtil.rrect(ctx, x + pad, ry + (row - dot) / 2f - 1.5f * k, dot, dot, dot / 2f, cols.get(i));
+            int nameCol = harmful.get(i) ? 0xFFFF4D4D : txt;
+            RenderUtil.text(ctx, tr, names.get(i), x + pad + dot + 7 * k, ry, nameCol, false);
+
+            String ts = times.get(i);
+            float tw = RenderUtil.tw(tr, ts, false);
+            float bw = tw + badgePad * 2;
+            float bx = x + w - pad - bw;
+            RenderUtil.rrect(ctx, bx, ry - 1.5f * k, bw, 12.5f * k, 4 * k, 0x22FFFFFF);
+            int tCol = lowTime.get(i) ? 0xFFFF6B6B : 0xFFD0D4E0;
+            RenderUtil.text(ctx, tr, ts, bx + badgePad, ry, tCol, false);
         }
     }
 

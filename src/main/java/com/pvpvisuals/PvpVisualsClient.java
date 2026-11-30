@@ -51,7 +51,7 @@ public class PvpVisualsClient implements ClientModInitializer {
                     .then(ClientCommandManager.literal("off").executes(ctx -> {
                         Config.gpsActive = false;
                         Config.save();
-                        ctx.getSource().sendFeedback(Text.literal("[goldi] GPS OFF"));
+                        ctx.getSource().sendFeedback(Text.literal("[goldy] GPS OFF"));
                         return 1;
                     }))
                     .then(ClientCommandManager.argument("x", IntegerArgumentType.integer())
@@ -62,7 +62,7 @@ public class PvpVisualsClient implements ClientModInitializer {
                                         Config.gpsActive = true;
                                         Config.GPS.enabled = true;
                                         Config.save();
-                                        ctx.getSource().sendFeedback(Text.literal("[goldi] GPS -> " + Config.gpsX + ", " + Config.gpsZ));
+                                        ctx.getSource().sendFeedback(Text.literal("[goldy] GPS -> " + Config.gpsX + ", " + Config.gpsZ));
                                         return 1;
                                     }))));
         });

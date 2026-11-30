@@ -31,6 +31,8 @@ public class GoldiScreen extends Screen {
     private int activeSlider = -1;
     private int gpsField = -1; // 0 = X, 1 = Z
     private String gpsXStr = "0", gpsZStr = "0";
+    private boolean macroFocused = false;
+    private String macroStr = "";
 
     private boolean menuDrag = false;
     private float menuDragOffX, menuDragOffY;
@@ -38,7 +40,7 @@ public class GoldiScreen extends Screen {
     private float ox, oy;
 
     public GoldiScreen() {
-        super(Text.literal("goldi"));
+        super(Text.literal("goldy"));
     }
 
     @Override
@@ -89,7 +91,7 @@ public class GoldiScreen extends Screen {
     private float tabX() { return ox + (W * k() - 264 * k()) / 2f; }
 
     private boolean hasRmbSettings(Config.Module m) {
-        return m.isHudElem || m == Config.SWING_ANIM || m == Config.SKY_FX || m == Config.HIT_EFFECT || m == Config.ASPECT_RATIO;
+        return m.isHudElem || m == Config.SWING_ANIM || m == Config.SKY_FX || m == Config.HIT_EFFECT || m == Config.ASPECT_RATIO || m == Config.MACRO;
     }
 
     @Override
@@ -108,7 +110,7 @@ public class GoldiScreen extends Screen {
         RenderUtil.rrect(ctx, ox, oy, W * k, H * k, 14 * k, tc[0]);
 
         RenderUtil.rrect(ctx, ox + 10 * k, oy + 12 * k, 10 * k, 10 * k, 5 * k, 0xFFFF5F57);
-        RenderUtil.text(ctx, tr, "goldi", ox + 27 * k, oy + 12.5f * k, accent, true);
+        RenderUtil.text(ctx, tr, "goldy", ox + 27 * k, oy + 12.5f * k, accent, true);
 
         // 4 tabs
         float tx = tabX(), tw = 66 * k;
@@ -223,7 +225,7 @@ public class GoldiScreen extends Screen {
         float k = k();
         float pw = 216 * k;
         int count = sliderCount(settingsPopup);
-        float ph = (settingsPopup == Config.GPS ? 168 : (settingsPopup.isHudElem ? 84 : (46 + count * 30))) * k;
+        float ph = (settingsPopup == Config.GPS ? 168 : (settingsPopup == Config.MACRO ? 124 : (settingsPopup.isHudElem ? 84 : (46 + count * 30)))) * k;
         return new float[]{ox + (W * k - pw) / 2f, oy + (H * k - ph) / 2f, pw, ph};
     }
 
@@ -297,6 +299,36 @@ public class GoldiScreen extends Screen {
         RenderUtil.rrect(ctx, px - 2 * k, py - 2 * k, pw + 4 * k, ph + 4 * k, 12 * k, (accent & 0xFFFFFF) | 0x60000000);
         RenderUtil.rrect(ctx, px, py, pw, ph, 10 * k, tc[0]);
         RenderUtil.text(ctx, tr, settingsPopup.name + " Settings", px + 10 * k, py + 9 * k, accent, true);
+
+        if (settingsPopup == Config.MACRO) {
+            RenderUtil.text(ctx, tr, "Chat Message / Command", px + 10 * k, py + 26 * k, tc[6], false);
+            float fx = px + 10 * k, fy = py + 40 * k, fw = pw - 20 * k, fh = 24 * k;
+            RenderUtil.rrect(ctx, fx, fy, fw, fh, 6 * k, macroFocused ? tc[2] : tc[1]);
+            if (macroFocused) RenderUtil.rrect(ctx, fx, fy + fh - 2 * k, fw, 2 * k, 1 * k, accent);
+            String disp = macroStr + (macroFocused ? "_" : "");
+            if (disp.isEmpty()) disp = "/spawn";
+            while (disp.length() > 1 && RenderUtil.tw(tr, disp, false) > fw - 12 * k) {
+                disp = disp.substring(1);
+            }
+            RenderUtil.text(ctx, tr, disp, fx + 6 * k, fy + (fh - RenderUtil.th()) / 2f,
+                    macroStr.isEmpty() && !macroFocused ? tc[6] : tc[5], false);
+
+            float bw = (pw - 26 * k) / 2f, bh = 24 * k, by = fy + fh + 12 * k;
+            boolean isBind = (binding == Config.MACRO);
+            RenderUtil.rrect(ctx, fx, by, bw, bh, 6 * k, isBind ? accent : tc[1]);
+            String bLbl = isBind ? "Press key..." : ("Key: " + (Config.MACRO.bind < 0 ? "NONE" : Config.bindName(Config.MACRO.bind)));
+            RenderUtil.text(ctx, tr, bLbl, fx + (bw - RenderUtil.tw(tr, bLbl, isBind)) / 2f,
+                    by + (bh - RenderUtil.th()) / 2f, isBind ? 0xFF101014 : tc[5], isBind);
+
+            float sx = fx + bw + 6 * k;
+            RenderUtil.rrect(ctx, sx, by, bw, bh, 6 * k, accent);
+            String sLbl = "Save";
+            RenderUtil.text(ctx, tr, sLbl, sx + (bw - RenderUtil.tw(tr, sLbl, true)) / 2f,
+                    by + (bh - RenderUtil.th()) / 2f, 0xFF101014, true);
+
+            RenderUtil.text(ctx, tr, "Tip: Backspace clears keybind", px + 10 * k, by + bh + 10 * k, tc[6], false);
+            return;
+        }
 
         if (settingsPopup == Config.GPS) {
             // X and Z input boxes
@@ -537,10 +569,38 @@ public class GoldiScreen extends Screen {
             float[] r = settingsRect();
             if (mx < r[0] || mx > r[0] + r[2] || my < r[1] || my > r[1] + r[3]) {
                 if (settingsPopup == Config.GPS) applyGpsInputs();
+                if (settingsPopup == Config.MACRO) { Config.macroMessage = macroStr; macroFocused = false; }
                 settingsPopup = null;
                 activeSlider = -1;
                 gpsField = -1;
                 Config.save();
+                return true;
+            }
+            if (settingsPopup == Config.MACRO) {
+                float px = r[0], py = r[1], pw = r[2];
+                float fx = px + 10 * k, fy = py + 40 * k, fw = pw - 20 * k, fh = 24 * k;
+                if (mx >= fx && mx <= fx + fw && my >= fy && my <= fy + fh) {
+                    macroFocused = true;
+                    return true;
+                }
+                float bw = (pw - 26 * k) / 2f, bh = 24 * k, by = fy + fh + 12 * k;
+                if (my >= by && my <= by + bh) {
+                    if (mx >= fx && mx <= fx + bw) {
+                        macroFocused = false;
+                        Config.macroMessage = macroStr;
+                        binding = Config.MACRO;
+                        return true;
+                    }
+                    float sx = fx + bw + 6 * k;
+                    if (mx >= sx && mx <= sx + bw) {
+                        Config.macroMessage = macroStr;
+                        macroFocused = false;
+                        settingsPopup = null;
+                        Config.save();
+                        return true;
+                    }
+                }
+                macroFocused = false;
                 return true;
             }
             if (settingsPopup == Config.GPS) {
@@ -707,6 +767,7 @@ public class GoldiScreen extends Screen {
                 } else if (button == 1 && hasRmbSettings(m)) {
                     settingsPopup = m;
                     if (m == Config.GPS) { gpsXStr = Integer.toString(Config.gpsX); gpsZStr = Integer.toString(Config.gpsZ); gpsField = 0; }
+                    if (m == Config.MACRO) { macroStr = Config.macroMessage != null ? Config.macroMessage : ""; macroFocused = true; }
                 } else if (m.isOption()) {
                     m.cycle(button == 1 ? -1 : 1);
                 } else if (!m.placeholder && button == 0) {
@@ -775,6 +836,24 @@ public class GoldiScreen extends Screen {
     @Override
     public boolean charTyped(CharInput input) {
         char chr = (char) input.codepoint();
+        if (settingsPopup == Config.MACRO && macroFocused && binding == null) {
+            if (chr >= 32 && chr != 127 && macroStr.length() < 120) {
+                macroStr += chr;
+                return true;
+            }
+        }
+        if (settingsPopup == Config.MACRO && macroFocused && binding == null) {
+            if (keyCode == GLFW.GLFW_KEY_BACKSPACE) {
+                if (!macroStr.isEmpty()) macroStr = macroStr.substring(0, macroStr.length() - 1);
+                return true;
+            }
+            if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) {
+                Config.macroMessage = macroStr;
+                macroFocused = false;
+                Config.save();
+                return true;
+            }
+        }
         if (settingsPopup == Config.GPS && gpsField >= 0) {
             if ((chr >= '0' && chr <= '9') || chr == '-') {
                 String cur = gpsField == 0 ? gpsXStr : gpsZStr;
@@ -813,6 +892,7 @@ public class GoldiScreen extends Screen {
         }
         if (keyCode == GLFW.GLFW_KEY_ESCAPE && (colorPopup != null || settingsPopup != null)) {
             if (settingsPopup == Config.GPS) applyGpsInputs();
+            if (settingsPopup == Config.MACRO) { Config.macroMessage = macroStr; macroFocused = false; }
             colorPopup = null;
             settingsPopup = null;
             gpsField = -1;
